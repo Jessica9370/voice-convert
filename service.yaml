@@ -1,0 +1,53 @@
+# service.yaml - 适用于魔搭社区的 VoxCPM2 语音转换服务配置
+# 最后更新: 2026-04-17
+
+meta:
+  name: "voxcpm2-voice-conversion"
+  description: "基于 VoxCPM2 2B 参数模型的多模式语音合成 Web 应用"
+
+environment:
+  python: "3.10"
+  gpu:
+    required: true
+    minimum_memory: "12GB"
+  # 音频处理必需的系统依赖
+  system_packages:
+    - ffmpeg
+
+dependencies:
+  requirements_file: "requirements.txt"
+
+application:
+  entry_point: "app.py"
+  port: 7860
+  # 注意：在魔塔社区，通常不需要指定 start_command，平台会根据 entry_point 自动启动。
+
+models:
+  voxcpm2:
+    path: "./models/VoxCPM2"
+    required_files: ["model.safetensors", "config.json", "tokenizer.json"]
+    note: "请从 ModelScope 下载模型文件并放置于此目录，不要创建子文件夹。"
+
+  whisper:
+    # 这是一个可选的 ASR 模型，应用会在需要时自动下载
+    model_id: "Systran/faster-whisper-base"
+    auto_download: true
+    note: "首次使用极致克隆模式时自动下载"
+
+# 关键：解决 PyTorch 2.12 兼容性问题的环境变量
+env:
+  TORCHDYNAMO_DISABLE: "1"
+  TORCHINDUCTOR_AUTOGRAD_CACHE: "0"
+  TORCHINDUCTOR_FX_GRAPH_CACHE: "0"
+
+resources:
+  disk:
+    minimum: "20GB"
+  memory:
+    minimum: "8GB"
+
+health_check:
+  endpoint: "/"
+  timeout: 300  # 模型加载可能需要 5-10 分钟
+  readiness:
+    initial_delay: 60  # 启动后等待 60 秒再开始检查
